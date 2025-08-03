@@ -93,6 +93,7 @@ end,
 	end
 })
 
+local ingredients = {}
 --converts resources into products
 minetest.register_abm({
 	nodenames = {"minegistics:Workshop"},
@@ -107,22 +108,28 @@ minetest.register_abm({
 				local inv = meta:get_inventory()
 				local items = {}
 				local working = false
-				for input, output in pairs(RecipiesInStructure.Workshop) do
-					items[input] = ItemStack(input)
+				for struct_input, struct_output  in pairs(RecipiesInStructure.Workshop) do
+					if meta:get_string("display_recipe") == struct_input then
+						ingredients[struct_input] = struct_output
+					end
 				end
-				local inventories = inv:get_lists()
-				for name, list in pairs(inventories) do
-					for index, item in pairs(items) do
-						while inv:contains_item(name, item) do
-							local item_name = item:get_name()
-							local product = Refinery_recipes[item_name]
-							local stack = ItemStack(product)
-							inv:remove_item(name, item)
-							inv:add_item("main", stack)
+
+				for ing_input, ing_output in pairs(ingredients) do
+					local input_stack = ItemStack(ing_input .. " 1")
+					if not inv:room_for_item("output", output_stack) then
+						working = false
+						break
+					end
+					for k, item in pairs(ing_output) do
+						local output_stack = ItemStack(item .. " 1")
+						if inv:contains_item("input", input_stack) then
+							inv:remove_item("input", input_stack)
+							inv:add_item("output", output_stack)
 							working = true
 						end
 					end
 				end
+
 				if working then
 					minetest.sound_play("workshop", {
 						pos = pos,
